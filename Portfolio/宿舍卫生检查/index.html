@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#123A5A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="卫生检查">
+<title>宿舍卫生检查</title>
+<style>
+:root{
+  --navy:#123A5A;--navy2:#1B4C74;--navy3:#2C6A9B;
+  --paper:#F2F5F8;--card:#fff;--ink:#15202B;--muted:#6B7C8C;--line:#DFE6ED;
+  --gold:#C9A227;--red:#C62828;--green:#1F7A47;--orange:#B4560F;
+  --r:14px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%}
+body{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,textarea{font-family:inherit;font-size:inherit}
+.num{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* ===== 顶栏 ===== */
+.topbar{background:var(--navy);color:#fff;padding:calc(var(--safe-t) + 12px) 16px 14px;border-bottom:3px solid var(--gold)}
+.tb-row{display:flex;align-items:center;gap:10px}
+.bld{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:700;letter-spacing:.3px;min-height:34px;flex:1;text-align:left}
+.bld svg{width:16px;height:16px;opacity:.85;flex:none}
+.tb-add{background:rgba(255,255,255,.14);border-radius:9px;padding:7px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.tb-add:active{background:rgba(255,255,255,.26)}
+.tb-meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#CFE0EE;align-items:center}
+.tb-meta b{color:#fff;font-weight:600}
+.tb-meta input[type=date]{background:rgba(255,255,255,.13);border:0;color:#fff;border-radius:7px;padding:3px 7px;font-size:12.5px;color-scheme:dark}
+.pbar{height:5px;border-radius:3px;background:rgba(255,255,255,.16);margin-top:11px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C9A227,#F0D46A);transition:width .35s ease}
+
+/* ===== 工具条 ===== */
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:11px 10px 9px}
+.tools button{height:52px;border-radius:11px;background:var(--navy2);color:#fff;font-size:12.5px;font-weight:500;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;transition:transform .12s,background .15s}
+.tools button:active{transform:scale(.96);background:var(--navy3)}
+.tools button em{font-style:normal;font-size:16px;line-height:1}
+.tools .gold{background:var(--gold);color:#2A2100}
+.tools .gold:active{background:#B8911F}
+
+/* ===== 筛选 ===== */
+.chips{display:flex;gap:7px;padding:0 10px 10px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 13px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted);font-weight:500}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .c{opacity:.65;margin-left:3px;font-size:12px}
+
+/* ===== 房间网格 ===== */
+main{display:block;padding:0 10px 110px}
+.roomgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.room{position:relative;background:var(--card);border-radius:var(--r);padding:12px 10px 10px;border:1px solid var(--line);text-align:left;overflow:hidden;transition:transform .1s}
+.room:active{transform:scale(.97)}
+.room:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.room.s-none:before{background:#C6D0DA}
+.room.s-civil:before{background:var(--green)}
+.room.s-good:before{background:#4C8FC4}
+.room.s-pass:before{background:var(--gold)}
+.room.s-bad:before{background:var(--red)}
+.rno{font-size:21px;font-weight:700;letter-spacing:.5px;line-height:1.15}
+.rtag{font-size:11px;color:var(--muted);margin-top:2px}
+.room.s-civil .rtag{color:var(--green);font-weight:600}
+.room.s-bad .rtag{color:var(--red);font-weight:600}
+.rmeta{display:flex;align-items:baseline;gap:6px;margin-top:7px;font-size:11.5px;color:var(--muted)}
+.rmeta .sc{font-size:15px;font-weight:700;color:var(--ink)}
+.rmeta .sc.u{color:#AEBAC6;font-weight:500;font-size:12.5px}
+
+/* 空状态 */
+.empty{background:#fff;border:1px dashed #C6D2DE;border-radius:16px;padding:26px 18px;text-align:center}
+.empty h3{margin:0 0 6px;font-size:17px}
+.empty p{margin:0 0 16px;color:var(--muted);font-size:13.5px;line-height:1.7}
+.empty .btns{display:flex;flex-direction:column;gap:9px}
+.btn{border-radius:11px;padding:12px 14px;font-weight:600;font-size:14.5px;background:var(--navy2);color:#fff;text-align:center}
+.btn:active{opacity:.85}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.gold{background:var(--gold);color:#2A2100}
+.btn.danger{background:#FBEDED;color:var(--red)}
+.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.guide{text-align:left;margin:0 0 16px;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.guide li{padding:5px 0 5px 22px;position:relative}
+.guide li:before{content:attr(data-n);position:absolute;left:0;top:5px;width:16px;height:16px;border-radius:50%;background:var(--navy);color:#fff;font-size:10.5px;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+/* ===== 底栏 ===== */
+.bottombar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:9px 12px calc(9px + var(--safe-b));display:flex;align-items:center;gap:12px;z-index:20}
+.bb-info{flex:1;font-size:12.5px;color:var(--muted);line-height:1.4}
+.bb-info b{color:var(--ink);font-size:15px}
+.bb-btn{background:var(--navy);color:#fff;border-radius:11px;padding:11px 16px;font-weight:600;font-size:14px}
+.bb-btn:active{background:var(--navy3)}
+
+/* ===== 全屏面板 ===== */
+.sheet{position:fixed;inset:0;z-index:60;background:var(--paper);display:none;flex-direction:column;transform:translateY(100%);transition:transform .24s ease}
+.sheet.on{display:flex;transform:translateY(0)}
+.sh-head{background:var(--navy);color:#fff;padding:calc(var(--safe-t) + 10px) 14px 12px;display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--gold)}
+.sh-back{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.sh-t{font-size:18px;font-weight:700;line-height:1.2}
+.sh-s{font-size:12px;color:#BFD4E5;margin-top:1px}
+.sh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(24px + var(--safe-b))}
+
+.card{background:#fff;border-radius:var(--r);border:1px solid var(--line);padding:14px;margin-bottom:11px}
+.card h4{margin:0 0 10px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h4 span.hint{font-weight:400;font-size:12px;color:var(--muted)}
+
+/* 评分头 */
+.scorehead{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#123A5A,#255F8C);color:#fff;border:0}
+.scorehead .big{font-size:38px;font-weight:700;line-height:1;letter-spacing:-1px}
+.scorehead .big small{font-size:13px;font-weight:500;opacity:.7;margin-left:3px;letter-spacing:0}
+.scorehead .gr{display:inline-block;margin-top:7px;font-size:12px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.16);font-weight:600}
+.scorehead .gr.civil{background:rgba(31,122,71,.95)}
+.scorehead .gr.bad{background:rgba(198,40,40,.95)}
+.scorehead .gr.pass,.scorehead .gr.good{background:rgba(201,162,39,.95);color:#2A2100}
+.scorehead .cf{display:block;margin-top:9px;background:rgba(255,255,255,.2);color:#fff;border-radius:9px;padding:8px 11px;font-size:12.5px;font-weight:600}
+.scorehead .rt{margin-left:auto;text-align:right;font-size:12px;color:#BFD4E5;line-height:1.6}
+.scorehead .rt b{display:block;color:#fff;font-size:15px}
+
+/* 检查项 */
+.item{padding:11px 0;border-bottom:1px solid #EDF2F6}
+.item:last-child{border-bottom:0;padding-bottom:2px}
+.it-h{display:flex;align-items:baseline;gap:8px}
+.it-n{font-size:14px;font-weight:600}
+.it-s{margin-left:auto;font-size:13px;font-weight:700;color:var(--navy2)}
+.item.ding .it-s{color:var(--red)}
+.it-d{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.seg button{height:36px;border-radius:9px;background:#F1F5F9;color:#5B6B7A;font-size:12.5px;font-weight:600;border:1px solid transparent}
+.seg button.on{background:var(--navy);color:#fff}
+.seg button.on.warn{background:var(--orange);color:#fff}
+.seg button.on.bad{background:var(--red);color:#fff}
+
+/* 照片 */
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ph{position:relative;padding-top:100%;border-radius:10px;overflow:hidden;background:#EEF3F7;border:1px solid var(--line)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph .del{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;line-height:1}
+.ph.add{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;background:#F7FAFC;border:1.5px dashed #C6D2DE;color:var(--navy2);font-size:11.5px;font-weight:600}
+.ph.add span{position:absolute;font-size:20px;top:calc(50% - 18px);opacity:.55}
+.ph.add b{position:absolute;bottom:12px;font-weight:600;font-size:11.5px}
+.ph.add input{display:none}
+
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;resize:vertical;font-size:14px;color:var(--ink);background:#FCFDFE;line-height:1.6}
+textarea:focus{outline:none;border-color:var(--navy3)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini{font-size:12.5px;padding:10px 8px}
+
+/* 楼栋/房间管理 */
+.brow{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #EDF2F6}
+.brow:last-child{border-bottom:0}
+.brow .nm{font-weight:600;font-size:14.5px}
+.brow .cnt{font-size:12px;color:var(--muted);margin-top:1px}
+.brow .sp{flex:1}
+.brow.cur .nm:after{content:"当前";font-size:10px;background:var(--navy);color:#fff;padding:1px 6px;border-radius:20px;margin-left:6px;vertical-align:2px;font-weight:500}
+.rmchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.rmchip{display:flex;align-items:center;gap:4px;background:#F1F5F9;border-radius:8px;padding:4px 6px 4px 9px;font-size:12.5px;font-weight:600}
+.rmchip i{font-style:normal;width:17px;height:17px;border-radius:50%;background:#DDE5EC;color:#64758A;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.rmchip.done{background:#E8F4EC;color:var(--green)}
+.rmchip.done i{background:#CBE6D5;color:var(--green)}
+.rmchip.bad{background:#FBEAEA;color:var(--red)}
+.rmchip.bad i{background:#F3D2D2;color:var(--red)}
+
+/* 汇总表 */
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:11px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:19px;line-height:1.2}
+.stat span{font-size:11px;color:var(--muted)}
+.tablewrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:9px 8px;text-align:left;border-bottom:1px solid #EDF2F6}
+th{background:#F7FAFC;color:var(--muted);font-weight:600;font-size:11.5px;white-space:nowrap}
+td.n{font-weight:700}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600}
+.pill.civil{background:#E8F4EC;color:var(--green)}
+.pill.bad{background:#FBEAEA;color:var(--red)}
+.pill.pass{background:#FBF4E0;color:#8A6D0B}
+.pill.good{background:#E9F1F8;color:#2C6A9B}
+.pill.none{background:#F1F5F9;color:#7A8A99}
+
+/* 对话框 */
+.dlg{position:fixed;inset:0;z-index:90;background:rgba(12,22,32,.5);display:none;align-items:center;justify-content:center;padding:20px}
+.dlg.on{display:flex}
+.dlg-box{width:100%;max-width:360px;background:#fff;border-radius:16px;padding:18px}
+.dlg-t{font-size:16px;font-weight:700;margin-bottom:4px}
+.dlg-m{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px;white-space:pre-line}
+.dlg-i{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;background:#FCFDFE}
+.dlg-i:focus{outline:none;border-color:var(--navy3)}
+.dlg-a{display:flex;gap:9px;margin-top:14px}
+.dlg-a .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translate(-50%,10px);background:rgba(18,32,45,.94);color:#fff;font-size:13px;padding:10px 16px;border-radius:22px;opacity:0;transition:.25s;z-index:120;pointer-events:none;max-width:86vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:720px){
+  .topbar,.tools,.chips,main{max-width:860px;margin-left:auto;margin-right:auto}
+  .roomgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .sheet{max-width:860px;left:50%;transform:translate(-50%,100%);box-shadow:0 0 40px rgba(0,0,0,.18)}
+  .sheet.on{transform:translate(-50%,0)}
+  .bottombar{max-width:860px;left:50%;transform:translateX(-50%);border-radius:16px 16px 0 0}
+  .photos{grid-template-columns:repeat(5,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-row">
+    <button class="bld" data-act="pickBuilding">
+      <span id="bldName">未设置楼栋</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button class="tb-add" data-act="sheetRooms">房间管理</button>
+  </div>
+  <div class="tb-meta">
+    <span>批次 <input type="date" id="dateInput"></span>
+    <span>房间 <b id="mRooms">0</b></span>
+    <span>已查 <b id="mDone">0</b></span>
+    <span>均分 <b id="mAvg">—</b></span>
+  </div>
+  <div class="pbar"><i id="bar"></i></div>
+</header>
+
+<nav class="tools">
+  <button data-act="sheetAddRoom"><em>＋</em>添加房间</button>
+  <button data-act="sheetRooms"><em>🏢</em>楼栋房间</button>
+  <button data-act="sheetSummary"><em>📊</em>汇总导出</button>
+  <button class="gold" data-act="sheetHelp"><em>?</em>使用说明</button>
+</nav>
+
+<div class="chips" id="chips"></div>
+<main id="grid"></main>
+<div class="bottombar" id="bottom"></div>
+
+<!-- ===== 面板：房间检查 ===== -->
+<section class="sheet" id="sheetDetail">
+  <div class="sh-head">
+    <button class="sh-back" data-act="closeDetail">‹</button>
+    <div>
+      <div class="sh-t" id="dRoom">—</div>
+      <div class="sh-s" id="dSub">—</div>
+    </div>
+    <button class="sh-back" style="margin-left:auto;width:auto;padding:0 12px;font-size:13px;font-weight:600" data-act="closeDetail">完成</button>
+  </div>
+  <div class="sh-body" id="dBody"></div>
+</section>
+
+<!-- ===== 面板：楼栋与房间 ===== -->
+<section class="sheet" id="sheetRooms">
+  <div class="sh-head">
+    <button class="sh-back" data-act="closeRooms">‹</button>
+    <div><div class="sh-t">楼栋与房间</div><div class="sh-s">先建楼栋，再批量录入房间号</div></div>
+  </div>
+  <div class="sh-body" id="roomsBody"></div>
+</section>
+
+<!-- ===== 面板：添加房间 ===== -->
+<section class="sheet" id="sheetAddRoom">
+  <div class="sh-head">
+    <button class="sh-back" data-act="closeAddRoom">‹</button>
+    <div><div class="sh-t">添加房间</div><div class="sh-s" id="arSub">—</div></div>
+  </div>
+  <div class="sh-body">
+    <div class="card">
+      <h4>房间号 <span class="hint">支持连号，自动去重</span></h4>
+      <textarea id="arText" placeholder="例如：101、102、103-1~103-3、201~205"></textarea>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7">
+        · 用逗号、顿号、空格或换行分隔<br>
+        · <b>103-1~103-3</b> 展开为 103-1、103-2、103-3<br>
+        · <b>201~205</b> 展开为 201~205 全部房间
+      </div>
+      <div id="arPreview" style="margin-top:10px;font-size:12.5px;color:var(--navy2);font-weight:600"></div>
+    </div>
+    <button class="btn" style="width:100%" data-act="doAddRooms">确认添加</button>
+  </div>
+</section>
+
+<!-- ===== 面板：汇总导出 ===== -->
+<section class="sheet" id="sheetSummary">
+  <div class="sh-head">
+    <button class="sh-back" data-act="closeSummary">‹</button>
+    <div><div class="sh-t">汇总与导出</div><div class="sh-s" id="sumSub">—</div></div>
+  </div>
+  <div class="sh-body" id="sumBody"></div>
+</section>
+
+<!-- ===== 面板：使用说明 ===== -->
+<section class="sheet" id="sheetHelp">
+  <div class="sh-head">
+    <button class="sh-back" data-act="closeHelp">‹</button>
+    <div><div class="sh-t">使用说明</div><div class="sh-s">3 分钟上手</div></div>
+  </div>
+  <div class="sh-body">
+    <div class="card">
+      <h4>检查流程</h4>
+      <ol class="guide" style="margin:0">
+        <li data-n="1">在「楼栋房间」里建好楼栋，批量粘贴房间号（如 101、103-1~103-3）。</li>
+        <li data-n="2">点房间进入检查页，默认满分，发现问题点「一半 / 0分」扣分。</li>
+        <li data-n="3">拍照留证，写备注，系统按分数自动判「文明宿舍 / 良好 / 合格 / 不文明宿舍」。</li>
+        <li data-n="4">全部查完，去「汇总导出」一键导出 Excel 汇总表与照片 ZIP。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h4>评分标准（满分 100）</h4>
+      <div id="helpItems" style="font-size:13px;line-height:1.9;color:#3A4B5A"></div>
+    </div>
+    <div class="card">
+      <h4>关于数据</h4>
+      <p style="margin:0;font-size:13px;line-height:1.8;color:var(--muted)">
+        所有楼栋、打分和照片都只保存在<b>这台设备的浏览器</b>里，不上传服务器，断网也能用。<br>
+        换手机或要交给老师时：先在「汇总导出」里<b>导出报告 HTML</b>（单文件、照片都在里面，谁打开都能看），或导出<b>备份 JSON</b> 换设备导入。
+      </p>
+    </div>
+    <div class="card">
+      <h4>小提示</h4>
+      <p style="margin:0;font-size:13px;line-height:1.8;color:var(--muted)">
+        · 建议用手机浏览器打开并「添加到主屏幕」，用起来和 App 一样。<br>
+        · 清理浏览器数据会清空记录，重要批次记得先导出备份。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 通用对话框 / 提示 ===== -->
+<div class="dlg" id="dlg">
+  <div class="dlg-box">
+    <div class="dlg-t" id="dlgT"></div>
+    <div class="dlg-m" id="dlgM"></div>
+    <input class="dlg-i" id="dlgI" style="display:none">
+    <div class="dlg-a">
+      <button class="btn line" data-dlg="cancel">取消</button>
+      <button class="btn" data-dlg="ok">确定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   宿舍卫生检查 · 单文件离线应用
+   数据：楼栋/打分 → localStorage；照片 → IndexedDB
+========================================================= */
+(function(){
+'use strict';
+
+/* ---------- 常量 ---------- */
+const LS_KEY='dorm_inspect_v2';
+const DB_NAME='dorm_inspect_db_v2';
+const STORE='photos';
+
+const ITEMS=[
+  {id:'floor', name:'地面与墙角',   full:12, desc:'地面洁净无杂物，墙角、床底无积灰'},
+  {id:'bed',   name:'床铺与衣物',   full:15, desc:'被褥叠放整齐，床面无杂物，衣物收纳妥当'},
+  {id:'desk',  name:'桌面与书架',   full:12, desc:'桌面整洁，物品摆放有序，书架不凌乱'},
+  {id:'window',name:'门窗与玻璃',   full:10, desc:'门窗干净，玻璃无污渍，窗帘整洁'},
+  {id:'wash',  name:'阳台与卫生间', full:15, desc:'无积水异味，洁具洁净，物品归位'},
+  {id:'trash', name:'垃圾清运',     full:10, desc:'垃圾及时清倒，无堆放、无异味'},
+  {id:'power', name:'安全用电',     full:16, desc:'无违规电器，无私拉乱接，插座使用规范'},
+  {id:'manner',name:'整体与氛围',   full:10, desc:'通风良好、空气清新，室内布置文明'}
+];
+const FULL=100;
+const GRADES=[
+  {key:'civil',min:90,label:'文明宿舍'},
+  {key:'good', min:75,label:'良好'},
+  {key:'pass', min:60,label:'合格'},
+  {key:'bad',  min:0, label:'不文明宿舍'}
+];
+
+/* ---------- 小工具 ---------- */
+const $=(s,r)=> (r||document).querySelector(s);
+const $$=(s,r)=> Array.prototype.slice.call((r||document).querySelectorAll(s));
+const uid=()=> Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pad2=n=> String(n).padStart(2,'0');
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+function fmtTime(ts){const d=new Date(ts);return (d.getMonth()+1)+'/'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtScore(v){return Math.round(v*10)/10;}
+
+let toastTimer=null;
+function toast(msg){
+  const el=$('#toast'); el.textContent=msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('on'),1900);
+}
+
+/* 通用对话框 */
+let dlgResolve=null;
+function openDlg(opt){
+  return new Promise(res=>{
+    dlgResolve=res;
+    $('#dlgT').textContent=opt.title||'';
+    const m=$('#dlgM'); m.textContent=opt.msg||''; m.style.display=opt.msg?'block':'none';
+    const inp=$('#dlgI');
+    if(opt.input){inp.style.display='block';inp.value=opt.value||'';inp.placeholder=opt.placeholder||'';}
+    else{inp.style.display='none';}
+    $('#dlg').classList.add('on');
+    if(opt.input) setTimeout(()=>inp.focus(),80);
+  });
+}
+function closeDlg(ok){
+  const inp=$('#dlgI');
+  const val=inp.style.display!=='none'?inp.value.trim():null;
+  $('#dlg').classList.remove('on');
+  const r=dlgResolve; dlgResolve=null;
+  if(r) r(ok?{ok:true,value:val}:{ok:false});
+}
+$('#dlg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-dlg]');
+  if(b){closeDlg(b.dataset.dlg==='ok');return;}
+  if(e.target.id==='dlg') closeDlg(false);
+});
+$('#dlgI').addEventListener('keydown',e=>{if(e.key==='Enter')closeDlg(true);});
+
+/* ---------- IndexedDB ---------- */
+let db=null;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded=()=>{const d=req.result; if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE,{keyPath:'id'});};
+    req.onsuccess=()=>{db=req.result;res(db);};
+    req.onerror=()=>rej(req.error);
+  });
+}
+function dbPut(rec){return new Promise((res,rej)=>{const q=db.transaction(STORE,'readwrite').objectStore(STORE).put(rec);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
+function dbGet(id){return new Promise((res,rej)=>{const q=db.transaction(STORE,'readonly').objectStore(STORE).get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+function dbDel(id){return new Promise((res,rej)=>{const q=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
+function dbAll(){return new Promise((res,rej)=>{const q=db.transaction(STORE,'readonly').objectStore(STORE).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});}
+function dbClear(){return new Promise((res,rej)=>{const q=db.transaction(STORE,'readwrite').objectStore(STORE).clear();q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
+
+/* 缩略图 URL 缓存 */
+const urlCache=new Map();
+async function photoURL(id,thumb){
+  const key=id+(thumb?'t':'');
+  if(urlCache.has(key)) return urlCache.get(key);
+  const p=await dbGet(id);
+  if(!p||!p.blob) return null;
+  let blob=p.blob;
+  if(thumb) blob=await scaleBlob(p.blob,520,0.7);
+  const u=URL.createObjectURL(blob);
+  urlCache.set(key,u);
+  return u;
+}
+function dropURL(id){['','t'].forEach(s=>{const k=id+s;if(urlCache.has(k)){URL.revokeObjectURL(urlCache.get(k));urlCache.delete(k);}});}
+
+/* ---------- 图片压缩 ---------- */
+function scaleBlob(blob,max,q){
+  return new Promise(res=>{
+    const img=new Image();
+    const url=URL.createObjectURL(blob);
+    img.onload=()=>{
+      let w=img.width,h=img.height;
+      const s=Math.min(1,max/Math.max(w,h));
+      w=Math.round(w*s); h=Math.round(h*s);
+      const c=document.createElement('canvas'); c.width=w||1; c.height=h||1;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>res(b||blob),'image/jpeg',q);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);res(blob);};
+    img.src=url;
+  });
+}
+
+/* ---------- 状态 ---------- */
+let S={date:todayStr(),buildings:[],cur:null,records:{}};
+let filter='all';
+
+function load(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(raw){
+      const o=JSON.parse(raw);
+      if(o&&typeof o==='object'){
+        S.date=o.date||todayStr();
+        S.buildings=Array.isArray(o.buildings)?o.buildings:[];
+        S.cur=o.cur||null;
+        S.records=o.records||{};
+      }
+    }
+  }catch(e){console.warn('读取本地数据失败',e);}
+  if(!S.buildings.length) S.cur=null;
+  if(!currentB() && S.buildings.length) S.cur=S.buildings[0].id;
+}
+let saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    try{localStorage.setItem(LS_KEY,JSON.stringify({date:S.date,buildings:S.buildings,cur:S.cur,records:S.records}));}
+    catch(e){toast('本地存储空间不足，建议先导出备份');}
+  },120);
+}
+function saveNow(){
+  clearTimeout(saveTimer);
+  try{localStorage.setItem(LS_KEY,JSON.stringify({date:S.date,buildings:S.buildings,cur:S.cur,records:S.records}));}catch(e){}
+}
+
+function currentB(){return S.buildings.find(b=>b.id===S.cur)||null;}
+const rk=(b,no)=> b.id+'::'+no;
+function recOf(b,no){return (b&&S.records[rk(b,no)])||null;}
+function ensureRec(b,no){
+  const k=rk(b,no);
+  if(!S.records[k]){
+    const items={}; ITEMS.forEach(i=>items[i.id]=2);
+    S.records[k]={items:items,photos:[],note:'',mark:null,updatedAt:0};
+  }
+  return S.records[k];
+}
+
+/* ---------- 房间号解析 ---------- */
+function roomCompare(a,b){
+  const re=/(\d+)|(\D+)/g;
+  const pa=String(a).match(re)||[], pb=String(b).match(re)||[];
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){
+    const x=pa[i], y=pb[i];
+    if(x===undefined) return -1;
+    if(y===undefined) return 1;
+    if(/^\d+$/.test(x)&&/^\d+$/.test(y)){const d=(+x)-(+y); if(d) return d;}
+    else {const c=x.localeCompare(y,'zh'); if(c) return c;}
+  }
+  return 0;
+}
+function parseRooms(text){
+  const out=[];
+  const add=v=>{v=String(v).trim().toUpperCase(); if(v&&out.indexOf(v)<0) out.push(v);};
+  const tokens=String(text||'').split(/[\s,，、;；\/\n\r]+/).filter(Boolean);
+  tokens.forEach(t=>{
+    let m=t.match(/^([A-Z]?\d+)-(\d+)\s*[~～\-—至]\s*(?:[A-Z]?\d+)-(\d+)$/);
+    if(m){
+      const base=m[1].toUpperCase(), a=+m[2], z=+m[3];
+      if(a<=z&&z-a<=120) for(let i=a;i<=z;i++) add(base+'-'+i);
+      return;
+    }
+    m=t.match(/^([A-Z]?)(\d+)\s*[~～\-—至]\s*([A-Z]?)(\d+)$/);
+    if(m){
+      const p=(m[1]||'').toUpperCase(), p2=(m[3]||'').toUpperCase();
+      const a=+m[2], z=+m[4], len=m[2].length;
+      if(a<=z && z-a<=120 && len===m[4].length && p===p2){
+        for(let i=a;i<=z;i++) add(p+String(i).padStart(len,'0'));
+        return;
+      }
+    }
+    add(t);
+  });
+  return out.sort(roomCompare);
+}
+function floorOf(no){
+  const m=String(no).match(/(\d{3,})/);
+  if(!m) return '其他';
+  const d=m[1];
+  return (d.length>=4?d.slice(0,2):d.slice(0,1))+'楼';
+}
+
+/* ---------- 计分 ---------- */
+function scoreOf(rec){
+  if(!rec) return null;
+  let s=0;
+  ITEMS.forEach(it=>{const v=rec.items&&rec.items[it.id]!=null?rec.items[it.id]:2; s+=it.full*v/2;});
+  return Math.round(s);
+}
+function evalRoom(rec){
+  if(!rec||!rec.updatedAt) return {key:'none',label:'未检查',score:null};
+  const score=scoreOf(rec);
+  let key='bad';
+  for(const g of GRADES){ if(score>=g.min){key=g.key;break;} }
+  if(rec.mark==='civil') key='civil';
+  if(rec.mark==='bad') key='bad';
+  const label={civil:'文明宿舍',good:'良好',pass:'合格',bad:'不文明宿舍'}[key];
+  return {key:key,label:label,score:score};
+}
+function statsOf(b){
+  const o={total:0,done:0,sum:0,avg:0,civil:0,bad:0,pass:0,good:0};
+  if(!b) return o;
+  o.total=b.rooms.length;
+  b.rooms.forEach(no=>{
+    const e=evalRoom(recOf(b,no));
+    if(e.score!==null){o.done++;o.sum+=e.score;o[e.key]=(o[e.key]||0)+1;}
+  });
+  o.avg=o.done?Math.round(o.sum/o.done):0;
+  return o;
+}
+
+/* =========================================================
+   主界面渲染
+========================================================= */
+function renderTop(){
+  const b=currentB();
+  const st=statsOf(b);
+  $('#bldName').textContent=b?b.name:'未设置楼栋';
+  $('#dateInput').value=S.date;
+  $('#mRooms').textContent=st.total;
+  $('#mDone').textContent=st.done;
+  $('#mAvg').textContent=st.done?st.avg:'—';
+  $('#bar').style.width=(st.total?(st.done/st.total*100):0)+'%';
+}
+
+function renderChips(){
+  const b=currentB();
+  const st=statsOf(b);
+  const list=[
+    ['all','全部',st.total],
+    ['none','未检查',st.total-st.done],
+    ['done','已检查',st.done],
+    ['civil','文明',st.civil||0],
+    ['bad','不文明',st.bad||0]
+  ];
+  $('#chips').innerHTML=list.map(x=>'<button class="chip'+(filter===x[0]?' on':'')+'" data-filter="'+x[0]+'">'+x[1]+'<span class="c">'+x[2]+'</span></button>').join('');
+}
+
+function renderGrid(){
+  const b=currentB();
+  const g=$('#grid');
+  if(!b){
+    g.innerHTML='<div class="empty"><h3>还没有楼栋</h3><p>宿舍卫生检查从建一栋楼开始。建完后批量粘贴房间号，就能逐间打分、拍照、导出汇总。</p>'+
+      '<ol class="guide"><li data-n="1">新建楼栋（如「清源楼」）</li><li data-n="2">批量录入房间号，支持 103-1~103-3 连号</li><li data-n="3">点房间打分 + 拍照</li><li data-n="4">一键导出汇总表和照片 ZIP</li></ol>'+
+      '<div class="btns"><button class="btn" data-act="newBuilding">新建楼栋</button><button class="btn ghost" data-act="demo">载入示例（清源楼 101-108 · 201-208）</button></div></div>';
+    return;
+  }
+  let rooms=b.rooms.slice();
+  if(filter==='none') rooms=rooms.filter(no=>evalRoom(recOf(b,no)).key==='none');
+  else if(filter==='done') rooms=rooms.filter(no=>evalRoom(recOf(b,no)).key!=='none');
+  else if(filter==='civil') rooms=rooms.filter(no=>evalRoom(recOf(b,no)).key==='civil');
+  else if(filter==='bad') rooms=rooms.filter(no=>evalRoom(recOf(b,no)).key==='bad');
+
+  if(!b.rooms.length){
+    g.innerHTML='<div class="empty"><h3>'+esc(b.name)+' 还没有房间</h3><p>把房间号一次性粘进来，连号会自动展开。</p><div class="btns"><button class="btn" data-act="sheetAddRoom">添加房间</button><button class="btn ghost" data-act="sheetRooms">管理楼栋</button></div></div>';
+    return;
+  }
+  if(!rooms.length){
+    g.innerHTML='<div class="empty" style="padding:34px 18px"><h3>这个筛选下没有房间</h3><p>换个筛选看看。</p><div class="btns"><button class="btn ghost" data-act="filterAll">查看全部房间</button></div></div>';
+    return;
+  }
+  g.innerHTML='<div class="roomgrid">'+rooms.map(no=>{
+    const e=evalRoom(recOf(b,no));
+    const ph=(recOf(b,no)&&recOf(b,no).photos||[]).length;
+    return '<button class="room s-'+e.key+'" data-room="'+esc(no)+'">'+
+      '<div class="rno num">'+esc(no)+'</div>'+
+      '<div class="rtag">'+(e.key==='none'?'未检查':e.label)+'</div>'+
+      '<div class="rmeta"><span class="sc'+(e.score===null?' u':'')+'">'+(e.score===null?'—':e.score)+'</span>'+
+      (ph?'<span>📷 '+ph+'</span>':'')+
+      '</div></button>';
+  }).join('')+'</div>';
+}
+
+function renderBottom(){
+  const b=currentB();
+  const bb=$('#bottom');
+  if(!b||!b.rooms.length){bb.style.display='none';return;}
+  bb.style.display='flex';
+  const st=statsOf(b);
+  const next=b.rooms.find(no=>evalRoom(recOf(b,no)).key==='none');
+  bb.innerHTML='<div class="bb-info"><b>'+st.done+'</b>/'+st.total+' 已检查　均分 <b>'+(st.done?st.avg:'—')+'</b></div>'+
+    (next?'<button class="bb-btn" data-act="goNext">查下一间 '+esc(next)+'</button>'
+         :'<button class="bb-btn" data-act="sheetSummary">全部查完 · 去导出</button>');
+}
+
+function renderAll(){renderTop();renderChips();renderGrid();renderBottom();}
+
+/* =========================================================
+   面板开关
+========================================================= */
+function openSheet(id){
+  const el=document.getElementById(id);
+  el.classList.add('on');
+  document.body.classList.add('lock');
+}
+function closeSheet(id){
+  const el=document.getElementById(id);
+  el.classList.remove('on');
+  if(!$$('.sheet.on').length) document.body.classList.remove('lock');
+}
+
+/* =========================================================
+   房间检查页
+========================================================= */
+let curRoom=null;
+
+function openRoom(no){
+  const b=currentB(); if(!b) return;
+  curRoom=no;
+  ensureRec(b,no);
+  renderDetail();
+  openSheet('sheetDetail');
+}
+
+function renderDetail(){
+  const b=currentB(); const no=curRoom;
+  if(!b||!no) return;
+  const rec=ensureRec(b,no);
+  const e=evalRoom(rec);
+  $('#dRoom').textContent=no;
+  $('#dSub').textContent=b.name+' · '+floorOf(no)+' · '+e.label;
+
+  const items=ITEMS.map(it=>{
+    const v=rec.items[it.id]!=null?rec.items[it.id]:2;
+    const sc=fmtScore(it.full*v/2);
+    return '<div class="item'+(v<2?' ding':'')+'" data-i="'+it.id+'">'+
+      '<div class="it-h"><span class="it-n">'+it.name+'</span><span class="it-s num">'+sc+'</span>'+
+        '<span style="font-size:11px;color:#9AA9B6">/'+it.full+'</span></div>'+
+      '<div class="it-d">'+it.desc+'</div>'+
+      '<div class="seg">'+
+        '<button data-seg="2" class="'+(v===2?'on':'')+'">满分 '+it.full+'</button>'+
+        '<button data-seg="1" class="'+(v===1?'on warn':'')+'">一半 '+fmtScore(it.full/2)+'</button>'+
+        '<button data-seg="0" class="'+(v===0?'on bad':'')+'">0 分</button>'+
+      '</div></div>';
+  }).join('');
+
+  $('#dBody').innerHTML=
+    '<div class="card scorehead">'+
+      '<div><div class="big"><span id="dScore">'+(e.score===null?'100':e.score)+'</span><small>/100</small></div>'+
+      '<span class="gr '+e.key+'" id="dGrade">'+(e.score===null?'未检查':e.label)+'</span>'+
+      (rec.updatedAt?'':'<button class="cf" data-act="confirmFull">✓ 确认满分 · 标记已检查</button>')+'</div>'+
+      '<div class="rt"><b id="dHint">'+(rec.photos.length?rec.photos.length+' 张照片':'暂无照片')+'</b>'+
+        (rec.updatedAt?'更新 '+fmtTime(rec.updatedAt):'默认满分，扣分点一下')+'</div>'+
+    '</div>'+
+    '<div class="card"><h4>检查项 <span class="hint">默认满分，有问题点「一半」或「0分」</span></h4>'+
+      '<div style="display:flex;gap:7px;margin-bottom:6px">'+
+        '<button class="btn line mini" style="flex:1" data-act="allFull">全部满分</button>'+
+        '<button class="btn line mini" style="flex:1" data-act="allHalf">整体一般</button>'+
+      '</div>'+ items +'</div>'+
+    '<div class="card"><h4>现场照片 <span class="hint" id="dPhCnt">'+rec.photos.length+' 张</span></h4>'+
+      '<div class="photos" id="dPhotos"></div>'+
+      '<div style="display:flex;gap:8px;margin-top:9px">'+
+        '<label class="btn mini" style="flex:1;display:block;text-align:center">📷 拍照<input type="file" accept="image/*" capture="environment" data-cam="1" style="display:none"></label>'+
+        '<label class="btn line mini" style="flex:1;display:block;text-align:center">🖼 相册<input type="file" accept="image/*" multiple data-cam="0" style="display:none"></label>'+
+      '</div></div>'+
+    '<div class="card"><h4>备注</h4><textarea id="dNote" placeholder="例如：3 号床被子未叠；阳台有积水，已提醒整改">'+esc(rec.note||'')+'</textarea></div>'+
+    '<div class="card"><h4>结果标记 <span class="hint">不标记则按分数自动判定</span></h4>'+
+      '<div class="row3">'+
+        '<button class="btn mini '+(rec.mark==='civil'?'':'line')+'" style="'+(rec.mark==='civil'?'background:#1F7A47':'')+'" data-act="markCivil">文明宿舍</button>'+
+        '<button class="btn mini '+(rec.mark?'line':'')+'" data-act="markNone">自动判定</button>'+
+        '<button class="btn mini '+(rec.mark==='bad'?'':'line')+'" style="'+(rec.mark==='bad'?'background:#C62828':'')+'" data-act="markBad">不文明</button>'+
+      '</div></div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:14px">'+
+      '<button class="btn danger mini" style="flex:1" data-act="delRoom">删除此房间</button>'+
+      '<button class="btn line mini" style="flex:1" data-act="delRecord">清空此房间记录</button>'+
+    '</div>';
+
+  window.__rec=rec;
+  bindNote();
+  renderPhotos();
+}
+
+/* 照片墙 */
+async function renderPhotos(){
+  const wrap=$('#dPhotos'); if(!wrap) return;
+  const rec=window.__rec;
+  wrap.innerHTML='';
+  const camLabels=[
+    {cam:'1',label:'拍照'},
+    {cam:'0',label:'相册'}
+  ];
+  if(!rec.photos.length){
+    // 空态直接给一个大添加位
+    const lb=document.createElement('label');
+    lb.className='ph add'; lb.style.gridColumn='span 3'; lb.style.paddingTop='38%';
+    lb.innerHTML='<span>＋</span><b>拍摄第一张照片</b><input type="file" accept="image/*" capture="environment" style="display:none">';
+    wrap.appendChild(lb);
+  }else{
+    for(const pid of rec.photos){
+      const d=document.createElement('div');
+      d.className='ph'; d.dataset.pid=pid;
+      d.innerHTML='<img alt="照片"><button class="del" data-delphoto="'+pid+'">×</button>';
+      wrap.appendChild(d);
+      const u=await photoURL(pid,true);
+      if(u) d.querySelector('img').src=u;
+    }
+  }
+}
+
+async function onPickPhotos(files){
+  if(!files||!files.length) return;
+  const b=currentB(); const rec=window.__rec;
+  toast('正在保存照片…');
+  for(const f of Array.prototype.slice.call(files)){
+    try{
+      const blob=await scaleBlob(f,1500,0.82);
+      const id=uid();
+      await dbPut({id:id,blob:blob,room:rk(b,curRoom),ts:Date.now()});
+      rec.photos.push(id);
+    }catch(err){console.warn(err);}
+  }
+  rec.updatedAt=Date.now();
+  save();
+  renderPhotos();
+  const c=$('#dPhCnt'); if(c) c.textContent=rec.photos.length+' 张';
+  const h=$('#dHint'); if(h) h.textContent=rec.photos.length+' 张照片';
+  toast('已保存 '+files.length+' 张');
+}
+
+/* 备注输入 */
+function bindNote(){
+  const ta=$('#dNote'); if(!ta) return;
+  let t=null;
+  ta.addEventListener('input',()=>{
+    clearTimeout(t);
+    t=setTimeout(()=>{
+      const rec=window.__rec; rec.note=ta.value; rec.updatedAt=Date.now(); save();
+    },300);
+  });
+}
+
+/* 分数区刷新 */
+function refreshScoreHead(){
+  const b=currentB(); const rec=window.__rec;
+  const e=evalRoom(rec);
+  const s=$('#dScore'); if(s) s.textContent=(e.score===null?100:e.score);
+  const g=$('#dGrade');
+  if(g){g.textContent=(e.score===null?'未检查':e.label); g.className='gr '+e.key;}
+  const sub=$('#dSub');
+  if(sub) sub.textContent=b.name+' · '+floorOf(curRoom)+' · '+e.label;
+  const hint=$('#dHint'); if(hint) hint.textContent=(rec.photos.length?rec.photos.length+' 张照片':'暂无照片');
+}
+
+/* 打分 */
+function setSeg(itemId,v){
+  const rec=window.__rec; const b=currentB();
+  rec.items[itemId]=v;
+  rec.updatedAt=Date.now();
+  save();
+  const it=ITEMS.find(i=>i.id===itemId);
+  const row=document.querySelector('.item[data-i="'+itemId+'"]');
+  if(row){
+    $$('.seg button',row).forEach(btn=>{
+      const sv=+btn.dataset.seg;
+      btn.className=sv===v?('on'+(v===1?' warn':v===0?' bad':'')):'';
+    });
+    row.classList.toggle('ding',v<2);
+    $('.it-s',row).textContent=fmtScore(it.full*v/2);
+  }
+  refreshScoreHead();
+}
+
+/* =========================================================
+   事件：主界面
+========================================================= */
+document.addEventListener('click',async e=>{
+  const chip=e.target.closest('[data-filter]');
+  if(chip){filter=chip.dataset.filter;renderChips();renderGrid();return;}
+
+  const room=e.target.closest('[data-room]');
+  if(room){openRoom(room.dataset.room);return;}
+
+  const seg=e.target.closest('[data-seg]');
+  if(seg){setSeg(seg.closest('.item').dataset.i,+seg.dataset.seg);return;}
+
+  const delph=e.target.closest('[data-delphoto]');
+  if(delph){
+    const pid=delph.dataset.delphoto; const rec=window.__rec;
+    rec.photos=rec.photos.filter(x=>x!==pid);
+    await dbDel(pid); dropURL(pid); save();
+    renderPhotos();
+    const c=$('#dPhCnt'); if(c) c.textContent=rec.photos.length+' 张';
+    const h=$('#dHint'); if(h) h.textContent=rec.photos.length?rec.photos.length+' 张照片':'暂无照片';
+    return;
+  }
+
+  const act=e.target.closest('[data-act]');
+  if(!act) return;
+  const a=act.dataset.act;
+
+  /* 顶栏 / 工具 */
+  if(a==='filterAll'){filter='all';renderChips();renderGrid();}
+  else if(a==='pickBuilding'){await pickBuilding();}
+  else if(a==='newBuilding'){await addBuilding();}
+  else if(a==='demo'){loadDemo();}
+  else if(a==='sheetRooms'){renderRoomsSheet();openSheet('sheetRooms');}
+  else if(a==='closeRooms'){closeSheet('sheetRooms');renderAll();}
+  else if(a==='sheetAddRoom'){openAddRoom();}
+  else if(a==='closeAddRoom'){closeSheet('sheetAddRoom');renderAll();}
+  else if(a==='doAddRooms'){await doAddRooms();}
+  else if(a==='sheetSummary'){renderSummary();openSheet('sheetSummary');}
+  else if(a==='closeSummary'){closeSheet('sheetSummary');renderAll();}
+  else if(a==='sheetHelp'){openSheet('sheetHelp');}
+  else if(a==='closeHelp'){closeSheet('sheetHelp');}
+  else if(a==='goNext'){const b=currentB();const n=b.rooms.find(no=>evalRoom(recOf(b,no)).key==='none');if(n)openRoom(n);}
+
+  /* 详情页 */
+  else if(a==='closeDetail'){closeSheet('sheetDetail');curRoom=null;window.__rec=null;renderAll();}
+  else if(a==='allFull'){ITEMS.forEach(i=>window.__rec.items[i.id]=2);window.__rec.updatedAt=Date.now();save();renderDetail();}
+  else if(a==='confirmFull'){window.__rec.updatedAt=Date.now();save();renderDetail();toast('已标记为已检查（满分）');}
+  else if(a==='allHalf'){ITEMS.forEach(i=>window.__rec.items[i.id]=1);window.__rec.updatedAt=Date.now();save();renderDetail();}
+  else if(a==='markCivil'){window.__rec.mark='civil';window.__rec.updatedAt=Date.now();save();renderDetail();}
+  else if(a==='markBad'){window.__rec.mark='bad';window.__rec.updatedAt=Date.now();save();renderDetail();}
+  else if(a==='markNone'){window.__rec.mark=null;window.__rec.updatedAt=Date.now();save();renderDetail();}
+  else if(a==='delRecord'){
+    const r=await openDlg({title:'清空记录',msg:'将删除 '+curRoom+' 的打分、照片和备注，房间保留。'});
+    if(r.ok){
+      const b=currentB(); const k=rk(b,curRoom); const rec=S.records[k];
+      if(rec){for(const p of rec.photos){await dbDel(p);dropURL(p);} }
+      delete S.records[k]; saveNow(); renderDetail(); toast('已清空');
+    }
+  }
+  else if(a==='delRoom'){
+    const r=await openDlg({title:'删除房间',msg:'将从楼栋中移除房间 '+curRoom+'，其记录和照片一并删除。'});
+    if(r.ok){
+      const b=currentB(); const k=rk(b,curRoom); const rec=S.records[k];
+      if(rec){for(const p of rec.photos){await dbDel(p);dropURL(p);}}
+      delete S.records[k];
+      b.rooms=b.rooms.filter(x=>x!==curRoom);
+      saveNow(); closeSheet('sheetDetail'); curRoom=null; window.__rec=null; renderAll(); toast('房间已删除');
+    }
+  }
+
+  /* 楼栋面板 */
+  else if(a==='addBldInSheet'){await addBuilding();renderRoomsSheet();}
+  else if(a==='setCur'){S.cur=act.dataset.id;save();renderRoomsSheet();renderAll();}
+  else if(a==='renameBld'){
+    const b=S.buildings.find(x=>x.id===act.dataset.id);
+    const r=await openDlg({title:'重命名楼栋',input:true,value:b.name,placeholder:'楼栋名称'});
+    if(r.ok&&r.value){b.name=r.value;save();renderRoomsSheet();renderAll();}
+  }
+  else if(a==='delBld'){
+    const b=S.buildings.find(x=>x.id===act.dataset.id);
+    const r=await openDlg({title:'删除楼栋',msg:'将删除「'+b.name+'」及其 '+b.rooms.length+' 个房间的所有记录和照片，无法恢复。'});
+    if(r.ok){
+      for(const no of b.rooms){
+        const rec=S.records[rk(b,no)];
+        if(rec){for(const p of rec.photos){await dbDel(p);dropURL(p);}}
+        delete S.records[rk(b,no)];
+      }
+      S.buildings=S.buildings.filter(x=>x.id!==b.id);
+      if(S.cur===b.id) S.cur=S.buildings.length?S.buildings[0].id:null;
+      saveNow(); renderRoomsSheet(); renderAll();
+    }
+  }
+  else if(a==='goAddRoomFor'){S.cur=act.dataset.id;save();openAddRoom();}
+  else if(a==='quickAdd'){}
+
+  /* 汇总导出 */
+  else if(a==='expCsv'){await exportCSV();}
+  else if(a==='expZip'){await exportZIP();}
+  else if(a==='expReport'){await exportReport();}
+  else if(a==='expJson'){await exportJSON();}
+  else if(a==='impJson'){$('#impFile').click();}
+  else if(a==='clearAll'){
+    const r=await openDlg({title:'清空全部数据',msg:'所有楼栋、打分和照片都会被删除，且无法恢复。建议先导出备份。'});
+    if(r.ok){
+      await dbClear(); urlCache.forEach(u=>URL.revokeObjectURL(u)); urlCache.clear();
+      S={date:todayStr(),buildings:[],cur:null,records:{}};
+      saveNow(); closeSheet('sheetSummary'); renderAll(); toast('已清空');
+    }
+  }
+  else if(a==='jumpRoom'){const no=act.dataset.no;closeSheet('sheetSummary');openRoom(no);}
+});
+
+/* 选楼栋 */
+async function pickBuilding(){
+  if(!S.buildings.length){await addBuilding();return;}
+  const r=await openDlg({title:'选择楼栋',input:true,placeholder:'序号或新楼栋名',msg:S.buildings.map((b,i)=>(i+1)+'. '+b.name+'（'+b.rooms.length+' 间）').join('\n')+' \n\n输入序号切换，或输入新楼栋名直接新建'});
+  if(!r.ok||!r.value) return;
+  const n=parseInt(r.value,10);
+  if(!isNaN(n)&&n>=1&&n<=S.buildings.length){
+    S.cur=S.buildings[n-1].id; save(); renderAll();
+  }else{
+    await addBuilding(r.value);
+  }
+}
+async function addBuilding(preset){
+  const r=await openDlg({title:'新建楼栋',input:true,value:preset||'',placeholder:'例如：清源楼 / 3号楼 / A栋'});
+  if(!r.ok||!r.value) return;
+  const b={id:uid(),name:r.value,rooms:[]};
+  S.buildings.push(b);
+  S.cur=b.id;
+  save(); renderAll(); renderRoomsSheet();
+  toast('已创建 '+b.name);
+}
+function loadDemo(){
+  const rooms=[];
+  [101,102,103,104,105,106,107,108,201,202,203,204,205,206,207,208].forEach(n=>rooms.push(String(n)));
+  const b={id:uid(),name:'清源楼',rooms:rooms};
+  S.buildings=[b]; S.cur=b.id; S.records={};
+  saveNow(); renderAll(); toast('已载入示例楼栋');
+}
+
+/* =========================================================
+   楼栋面板
+========================================================= */
+function renderRoomsSheet(){
+  const body=$('#roomsBody');
+  if(!S.buildings.length){
+    body.innerHTML='<div class="empty"><h3>还没有楼栋</h3><p>先建一栋宿舍楼，名字可以随意，比如「清源楼」。</p><div class="btns"><button class="btn" data-act="addBldInSheet">新建楼栋</button></div></div>';
+    return;
+  }
+  const html=S.buildings.map(b=>{
+    const st=statsOf(b);
+    const cur=b.id===S.cur;
+    const chips=b.rooms.length
+      ? '<div class="rmchips">'+b.rooms.map(no=>{
+          const e=evalRoom(recOf(b,no));
+          const cls=e.key==='none'?'':(e.key==='civil'?'done':e.key==='bad'?'bad':'');
+          return '<span class="rmchip '+cls+'">'+esc(no)+(e.score!==null?' <i>'+e.score+'</i>':'')+'</span>';
+        }).join('')+'</div>'
+      : '<div style="font-size:12.5px;color:var(--muted);margin-top:8px">还没有房间，点「加房间」批量录入</div>';
+    return '<div class="card"><div class="brow'+(cur?' cur':'')+'">'+
+        '<div><div class="nm">'+esc(b.name)+'</div><div class="cnt">'+st.total+' 间 · 已查 '+st.done+'</div></div>'+
+        '<div class="sp"></div>'+
+        '<button class="btn line mini" data-act="setCur" data-id="'+b.id+'">'+(cur?'当前':'切换')+'</button>'+
+        '<button class="btn mini" style="background:#1B4C74;color:#fff" data-act="goAddRoomFor" data-id="'+b.id+'">加房间</button>'+
+      '</div>'+
+      '<div style="display:flex;gap:7px;margin-top:9px">'+
+        '<button class="btn line mini" style="flex:1" data-act="renameBld" data-id="'+b.id+'">重命名</button>'+
+        '<button class="btn danger mini" style="flex:1" data-act="delBld" data-id="'+b.id+'">删除楼栋</button>'+
+      '</div>'+ chips +'</div>';
+  }).join('');
+  body.innerHTML=html+'<button class="btn" style="width:100%" data-act="addBldInSheet">＋ 新建楼栋</button>';
+}
+
+/* =========================================================
+   添加房间
+========================================================= */
+function openAddRoom(){
+  const b=currentB();
+  if(!b){ toast('请先新建楼栋'); return; }
+  $('#arSub').textContent=b.name+' · 已有 '+b.rooms.length+' 间';
+  $('#arText').value='';
+  $('#arPreview').textContent='';
+  openSheet('sheetAddRoom');
+  setTimeout(()=>$('#arText').focus(),200);
+}
+function updatePreview(){
+  const b=currentB(); if(!b) return;
+  const list=parseRooms($('#arText').value).filter(n=>b.rooms.indexOf(n)<0);
+  $('#arPreview').textContent=list.length?('将新增 '+list.length+' 间：'+list.slice(0,14).join('、')+(list.length>14?' …':'')):'';
+}
+$('#arText').addEventListener('input',updatePreview);
+
+async function doAddRooms(){
+  const b=currentB(); if(!b) return;
+  const list=parseRooms($('#arText').value);
+  if(!list.length){toast('先输入房间号');return;}
+  let added=0;
+  list.forEach(n=>{if(b.rooms.indexOf(n)<0){b.rooms.push(n);added++;}});
+  b.rooms.sort(roomCompare);
+  saveNow();
+  toast('已添加 '+added+' 间'+(added<list.length?'（'+(list.length-added)+' 间已存在）':''));
+  $('#arText').value=''; $('#arPreview').textContent='';
+  renderAll();
+  $('#arSub').textContent=b.name+' · 已有 '+b.rooms.length+' 间';
+}
+
+/* =========================================================
+   汇总面板
+========================================================= */
+function renderSummary(){
+  const b=currentB();
+  const body=$('#sumBody');
+  if(!b){body.innerHTML='<div class="empty"><h3>还没有数据</h3><p>先建楼栋、录房间，再来导出。</p></div>';$('#sumSub').textContent='—';return;}
+  const st=statsOf(b);
+  $('#sumSub').textContent=b.name+' · '+S.date+' · 已查 '+st.done+'/'+st.total;
+
+  const rows=b.rooms.map(no=>{
+    const rec=recOf(b,no); const e=evalRoom(rec);
+    const ph=(rec&&rec.photos||[]).length;
+    return '<tr data-act="jumpRoom" data-no="'+esc(no)+'"><td class="n num">'+esc(no)+'</td>'+
+      '<td><span class="pill '+e.key+'">'+e.label+'</span></td>'+
+      '<td class="num">'+(e.score===null?'—':e.score)+'</td>'+
+      '<td class="num">'+(ph||'—')+'</td>'+
+      '<td style="color:#7A8A99">'+(rec&&rec.updatedAt?fmtTime(rec.updatedAt):'—')+'</td></tr>';
+  }).join('');
+
+  const undone=b.rooms.filter(no=>evalRoom(recOf(b,no)).key==='none');
+  const badRooms=b.rooms.filter(no=>evalRoom(recOf(b,no)).key==='bad');
+
+  body.innerHTML=
+    '<div class="statgrid">'+
+      '<div class="stat"><b>'+st.total+'</b><span>房间</span></div>'+
+      '<div class="stat"><b style="color:#1F7A47">'+st.civil+'</b><span>文明</span></div>'+
+      '<div class="stat"><b style="color:#C62828">'+st.bad+'</b><span>不文明</span></div>'+
+      '<div class="stat"><b>'+st.avg+'</b><span>平均分</span></div>'+
+    '</div>'+
+
+    '<div class="card"><h4>导出</h4>'+
+      '<div class="row2" style="margin-bottom:8px">'+
+        '<button class="btn" style="background:#1F7A47;color:#fff" data-act="expZip">导出照片 ZIP</button>'+
+        '<button class="btn" style="background:#1B4C74" data-act="expCsv">导出汇总表 CSV</button>'+
+      '</div>'+
+      '<button class="btn gold" style="width:100%;margin-bottom:8px" data-act="expReport">生成可分享的报告单文件 HTML</button>'+
+      '<div style="font-size:12px;color:var(--muted);line-height:1.7">报告 HTML 把打分和照片都打进一个文件，发给老师或群里，对方用浏览器打开就能看，不需要任何账号。</div>'+
+    '</div>'+
+
+    '<div class="card"><h4>数据备份 <span class="hint">换设备、防丢</span></h4>'+
+      '<div class="row2">'+
+        '<button class="btn line mini" data-act="expJson">导出备份 JSON</button>'+
+        '<button class="btn line mini" data-act="impJson">导入备份</button>'+
+      '</div>'+
+      '<input type="file" id="impFile" accept="application/json,.json" style="display:none">'+
+      '<button class="btn danger mini" style="width:100%;margin-top:8px" data-act="clearAll">清空全部数据</button>'+
+    '</div>'+
+
+    (undone.length?'<div class="card"><h4>未检查 '+undone.length+' 间</h4><div style="font-size:13px;color:#5B6B7A;line-height:1.8">'+undone.join('、')+'</div></div>':'')+
+    (badRooms.length?'<div class="card"><h4>需整改 '+badRooms.length+' 间</h4><div style="font-size:13px;color:var(--red);line-height:1.8">'+badRooms.join('、')+'</div></div>':'')+
+
+    '<div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 14px 8px;font-size:14px;font-weight:600">房间明细 <span style="font-weight:400;font-size:12px;color:var(--muted)">点一行可直接进入检查</span></div>'+
+      '<div style="max-height:46vh;overflow:auto"><table><thead><tr><th>房间</th><th>结果</th><th>分数</th><th>照片</th><th>更新时间</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '</div>'+
+    '<div style="height:20px"></div>';
+}
+
+/* =========================================================
+   导出
+========================================================= */
+function download(blob,name){
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(blob);
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);
+}
+function baseName(){
+  const b=currentB();
+  return '宿舍卫生检查_'+(b?b.name+'_':'')+S.date;
+}
+function csvCell(v){
+  const s=String(v==null?'':v);
+  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+async function exportCSV(){
+  const b=currentB(); if(!b) return;
+  const head=['楼栋','房间','楼层','得分','结果'].concat(ITEMS.map(i=>i.name+'('+i.full+')')).concat(['照片数','备注','检查时间']);
+  const lines=[head.map(csvCell).join(',')];
+  b.rooms.forEach(no=>{
+    const rec=recOf(b,no); const e=evalRoom(rec);
+    const row=[b.name,no,floorOf(no),e.score===null?'':e.score,e.score===null?'未检查':e.label];
+    ITEMS.forEach(it=>{
+      const v=rec&&rec.items[it.id]!=null?rec.items[it.id]:2;
+      row.push(rec?fmtScore(it.full*v/2):'');
+    });
+    row.push((rec&&rec.photos||[]).length || '');
+    row.push(rec?rec.note||'':'');
+    row.push(rec&&rec.updatedAt?new Date(rec.updatedAt).toLocaleString('zh-CN'):'');
+    lines.push(row.map(csvCell).join(','));
+  });
+  const csv='\uFEFF'+lines.join('\r\n');
+  download(new Blob([csv],{type:'text/csv;charset=utf-8'}),baseName()+'.csv');
+  toast('汇总表已导出');
+}
+
+/* 极简 ZIP（store，不压缩） */
+const CRC_TABLE=(function(){
+  const t=new Uint32Array(256);
+  for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c>>>0;}
+  return t;
+})();
+function crc32(u8){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++) c=CRC_TABLE[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  const enc=new TextEncoder();
+  const chunks=[], central=[];
+  let offset=0;
+  const d=new Date();
+  const ztime=((d.getHours()<<11)|(d.getMinutes()<<5)|(Math.floor(d.getSeconds()/2)))&0xFFFF;
+  const zdate=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  files.forEach(f=>{
+    const nameB=enc.encode(f.name);
+    const data=f.data;
+    const crc=crc32(data);
+    const lh=new Uint8Array(30+nameB.length);
+    const dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true);
+    dv.setUint16(4,20,true);
+    dv.setUint16(6,0x0800,true);
+    dv.setUint16(8,0,true);
+    dv.setUint16(10,ztime,true);
+    dv.setUint16(12,zdate,true);
+    dv.setUint32(14,crc,true);
+    dv.setUint32(18,data.length,true);
+    dv.setUint32(22,data.length,true);
+    dv.setUint16(26,nameB.length,true);
+    dv.setUint16(28,0,true);
+    lh.set(nameB,30);
+    chunks.push(lh,data);
+    const ch=new Uint8Array(46+nameB.length);
+    const cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);
+    cv.setUint16(4,20,true);
+    cv.setUint16(6,20,true);
+    cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true);
+    cv.setUint16(12,ztime,true);
+    cv.setUint16(14,zdate,true);
+    cv.setUint32(16,crc,true);
+    cv.setUint32(20,data.length,true);
+    cv.setUint32(24,data.length,true);
+    cv.setUint16(28,nameB.length,true);
+    cv.setUint32(42,offset,true);
+    ch.set(nameB,46);
+    central.push(ch);
+    offset+=lh.length+data.length;
+  });
+  const cdStart=offset;
+  let cdSize=0; central.forEach(c=>cdSize+=c.length);
+  const eocd=new Uint8Array(22);
+  const ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true);
+  ev.setUint16(8,files.length,true);
+  ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cdSize,true);
+  ev.setUint32(16,cdStart,true);
+  return new Blob(chunks.concat(central,[eocd]),{type:'application/zip'});
+}
+
+async function exportZIP(){
+  const b=currentB(); if(!b) return;
+  toast('正在打包照片…');
+  const files=[];
+  for(const no of b.rooms){
+    const rec=recOf(b,no);
+    if(!rec||!rec.photos.length) continue;
+    let idx=0;
+    for(const pid of rec.photos){
+      const p=await dbGet(pid);
+      if(!p||!p.blob) continue;
+      idx++;
+      const buf=new Uint8Array(await p.blob.arrayBuffer());
+      files.push({name:'照片/'+b.name+'-'+no+'-'+pad2(idx)+'.jpg',data:buf});
+    }
+  }
+  const csvLines=['\uFEFF楼栋,房间,得分,结果,照片数,备注'];
+  b.rooms.forEach(no=>{
+    const rec=recOf(b,no); const e=evalRoom(rec);
+    csvLines.push([b.name,no,e.score===null?'':e.score,e.score===null?'未检查':e.label,(rec&&rec.photos||[]).length,rec?rec.note||'':''].map(csvCell).join(','));
+  });
+  files.unshift({name:'汇总.csv',data:new TextEncoder().encode(csvLines.join('\r\n'))});
+  if(files.length===1){toast('还没有任何照片');return;}
+  const zip=zipStore(files);
+  download(zip,baseName()+'.zip');
+  toast('已导出 '+files.length+' 个文件');
+}
+
+/* 单文件 HTML 报告（照片内嵌，可分享） */
+function blobToDataURL(blob){
+  return new Promise(res=>{
+    const fr=new FileReader();
+    fr.onload=()=>res(fr.result);
+    fr.onerror=()=>res('');
+    fr.readAsDataURL(blob);
+  });
+}
+async function exportReport(){
+  const b=currentB(); if(!b) return;
+  toast('正在生成报告…');
+  const st=statsOf(b);
+  const cards=[];
+  for(const no of b.rooms){
+    const rec=recOf(b,no); const e=evalRoom(rec);
+    if(e.score===null){
+      cards.push('<div class="rc"><div class="rh"><b>'+esc(no)+'</b><span class="pill none">未检查</span></div></div>');
+      continue;
+    }
+    const bars=ITEMS.map(it=>{
+      const v=rec.items[it.id]!=null?rec.items[it.id]:2;
+      const sc=it.full*v/2;
+      const pct=Math.round(sc/it.full*100);
+      const color=pct>=100?'#1F7A47':pct>=50?'#C9A227':'#C62828';
+      return '<div class="bar"><span class="bn">'+it.name+'</span><span class="bt"><i style="width:'+pct+'%;background:'+color+'"></i></span><span class="bs">'+fmtScore(sc)+'/'+it.full+'</span></div>';
+    }).join('');
+    const imgs=[];
+    for(const pid of rec.photos){
+      const p=await dbGet(pid);
+      if(!p) continue;
+      const small=await scaleBlob(p.blob,640,0.62);
+      const durl=await blobToDataURL(small);
+      if(durl) imgs.push('<img src="'+durl+'" alt="'+esc(no)+'">');
+    }
+    cards.push('<div class="rc">'+
+      '<div class="rh"><b>'+esc(no)+'</b><span class="sub">'+floorOf(no)+'</span>'+
+        '<span class="pill '+e.key+'" style="margin-left:auto">'+e.label+'</span><span class="score">'+e.score+'</span></div>'+
+      '<div class="bars">'+bars+'</div>'+
+      (rec.note?'<div class="note">备注：'+esc(rec.note)+'</div>':'')+
+      (imgs.length?'<div class="gallery">'+imgs.join('')+'</div>':'')+
+    '</div>');
+  }
+
+  const html='<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<title>'+esc(b.name)+' 卫生检查报告 '+esc(S.date)+'</title><style>'+
+  'body{margin:0;background:#F2F5F8;color:#15202B;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:15px;line-height:1.55}'+
+  '.wrap{max-width:840px;margin:0 auto;padding:0 0 40px}'+
+  '.hd{background:#123A5A;color:#fff;padding:26px 20px;border-bottom:4px solid #C9A227}'+
+  '.hd h1{margin:0;font-size:22px;letter-spacing:.5px}'+
+  '.hd p{margin:8px 0 0;font-size:13px;color:#CFE0EE}'+
+  '.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px 14px 0}'+
+  '.st{background:#fff;border:1px solid #DFE6ED;border-radius:12px;padding:12px 6px;text-align:center}'+
+  '.st b{display:block;font-size:20px}.st span{font-size:11px;color:#6B7C8C}'+
+  '.sec{padding:16px 14px 0;font-size:13px;color:#6B7C8C}'+
+  '.rc{background:#fff;border:1px solid #DFE6ED;border-radius:14px;margin:10px 14px 0;padding:14px}'+
+  '.rh{display:flex;align-items:center;gap:8px;font-size:17px}'+
+  '.rh .sub{font-size:12px;color:#8B9AA8}'+
+  '.rh .score{margin-left:8px;font-size:20px;font-weight:700;color:#123A5A}'+
+  '.bars{margin-top:10px}'+
+  '.bar{display:flex;align-items:center;gap:8px;font-size:12px;color:#4A5B6A;padding:2px 0}'+
+  '.bn{width:96px;flex:none}.bt{flex:1;height:7px;background:#EDF2F6;border-radius:4px;overflow:hidden}'+
+  '.bt i{display:block;height:100%}'+
+  '.bs{width:56px;text-align:right;font-variant-numeric:tabular-nums;color:#6B7C8C}'+
+  '.note{margin-top:9px;font-size:13px;color:#4A5B6A;background:#F7FAFC;border-radius:9px;padding:8px 10px}'+
+  '.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}'+
+  '.gallery img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;display:block}'+
+  '.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600}'+
+  '.pill.civil{background:#E8F4EC;color:#1F7A47}.pill.good{background:#E9F1F8;color:#2C6A9B}'+
+  '.pill.pass{background:#FBF4E0;color:#8A6D0B}.pill.bad{background:#FBEAEA;color:#C62828}'+
+  '.pill.none{background:#F1F5F9;color:#7A8A99}'+
+  '.ft{text-align:center;font-size:12px;color:#93A3B1;padding:22px 14px 0}'+
+  '@media(max-width:560px){.stats{grid-template-columns:repeat(3,1fr)}.gallery{grid-template-columns:repeat(3,1fr)}.bn{width:80px}}'+
+  '</style></head><body><div class="wrap">'+
+  '<div class="hd"><h1>'+esc(b.name)+' 宿舍卫生检查报告</h1><p>检查批次 '+esc(S.date)+' · 共 '+st.total+' 间 · 已检查 '+st.done+' 间 · 平均分 '+st.avg+'</p></div>'+
+  '<div class="stats">'+
+    '<div class="st"><b>'+st.total+'</b><span>房间总数</span></div>'+
+    '<div class="st"><b>'+st.done+'</b><span>已检查</span></div>'+
+    '<div class="st"><b style="color:#1F7A47">'+st.civil+'</b><span>文明宿舍</span></div>'+
+    '<div class="st"><b style="color:#C62828">'+st.bad+'</b><span>不文明宿舍</span></div>'+
+    '<div class="st"><b>'+st.avg+'</b><span>平均分</span></div>'+
+  '</div>'+
+  '<div class="sec">房间明细（点击浏览器打印可存为 PDF）</div>'+
+  cards.join('')+
+  '<div class="ft">本报告由「宿舍卫生检查」应用生成 · '+new Date().toLocaleString('zh-CN')+'</div>'+
+  '</div></body></html>';
+
+  download(new Blob([html],{type:'text/html;charset=utf-8'}),baseName()+'_报告.html');
+  toast('报告已生成');
+}
+
+/* 备份 / 恢复 */
+async function exportJSON(){
+  toast('正在打包备份…');
+  const photos=await dbAll();
+  const arr=[];
+  for(const p of photos){
+    arr.push({id:p.id,room:p.room,ts:p.ts,data:await blobToDataURL(p.blob)});
+  }
+  const payload={v:2,exportedAt:Date.now(),state:{date:S.date,buildings:S.buildings,cur:S.cur,records:S.records},photos:arr};
+  download(new Blob([JSON.stringify(payload)],{type:'application/json'}),baseName()+'_备份.json');
+  toast('备份已导出（含 '+arr.length+' 张照片）');
+}
+
+/* =========================================================
+   启动
+========================================================= */
+$('#dateInput').addEventListener('change',e=>{
+  S.date=e.target.value||todayStr(); save(); renderSummaryIfOpen();
+});
+function renderSummaryIfOpen(){ if($('#sheetSummary').classList.contains('on')) renderSummary(); }
+
+$('#dBody').addEventListener('change',e=>{
+  const inp=e.target.closest('input[type=file]');
+  if(inp&&inp.files&&inp.files.length){ onPickPhotos(inp.files); }
+  if(inp) setTimeout(()=>{try{inp.value='';}catch(err){}},400);
+});
+
+document.addEventListener('change',ev=>{
+  if(ev.target&&ev.target.id==='impFile') importBackup(ev.target);
+});
+
+async function importBackup(input){
+  const f=input.files&&input.files[0];
+  input.value='';
+  if(!f) return;
+  try{
+    const text=await f.text();
+    const o=JSON.parse(text);
+    if(!o||!o.state) throw new Error('格式不对');
+    const r=await openDlg({title:'导入备份',msg:'将用备份覆盖当前所有楼栋与记录，确定继续？'});
+    if(!r.ok) return;
+    S.date=o.state.date||todayStr();
+    S.buildings=o.state.buildings||[];
+    S.cur=o.state.cur||(S.buildings[0]&&S.buildings[0].id)||null;
+    S.records=o.state.records||{};
+    await dbClear();
+    urlCache.forEach(u=>URL.revokeObjectURL(u)); urlCache.clear();
+    for(const p of (o.photos||[])){
+      const blob=await (await fetch(p.data)).blob();
+      await dbPut({id:p.id,blob:blob,room:p.room||'',ts:p.ts||Date.now()});
+    }
+    saveNow(); closeSheet('sheetSummary'); renderAll(); toast('导入完成');
+  }catch(err){
+    console.warn(err);
+    toast('导入失败：文件不是本应用的备份');
+  }
+}
+
+(async function init(){
+  load();
+  try{ await openDB(); }catch(e){ console.warn('IndexedDB 不可用',e); toast('当前浏览器不支持照片存储'); }
+  renderAll();
+  renderChips();
+  $('#helpItems').innerHTML=ITEMS.map(i=>'· '+i.name+'（'+i.full+' 分）：'+i.desc).join('<br>');
+  window.addEventListener('beforeunload',saveNow);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});
+})();
+
+})();
+</script>
+</body>
+</html>
