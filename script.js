@@ -160,45 +160,6 @@ const renderProjects = (category = "all") => {
 document.getElementById("skills").innerHTML = portfolio.skills.map((skill) => `<span>${skill}</span>`).join("");
 renderProjects();
 
-// ═══════════════ 首屏斜排作品卡（方案四） ═══════════════
-const showcase = document.getElementById("hero-showcase");
-if (showcase) {
-  const featuredNumbers = ["01", "02", "10"];
-  const featured = featuredNumbers
-    .map((num) => portfolio.projects.find((project) => project.number === num))
-    .filter(Boolean);
-  const slotClasses = ["slot-left", "slot-center", "slot-right"];
-
-  showcase.innerHTML = featured.map((project, i) => `
-    <div class="show-slot ${slotClasses[i] || "slot-center"}">
-      <div class="show-float" style="animation-delay:${i * 0.8}s">
-        <a class="show-card accent-${project.accent}" href="${project.link}" target="_blank" rel="noreferrer" aria-label="${project.title}">
-          <div class="show-thumb thumb-${project.accent}"${project.bgImage ? ` style="background-image:url('${project.bgImage}')"` : ""}></div>
-          <div class="show-info">
-            <span class="show-num">#${project.number} · ${labels[project.category] || ""}</span>
-            <h3>${project.title}</h3>
-          </div>
-        </a>
-      </div>
-    </div>`).join("");
-
-  // 鼠标在首屏移动时，卡片组轻微 3D 倾斜
-  const hero = document.querySelector(".intro");
-  if (hero && window.matchMedia("(hover: hover)").matches) {
-    hero.addEventListener("mousemove", (e) => {
-      const rect = hero.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      showcase.style.setProperty("--ry", `${(x * 10).toFixed(2)}deg`);
-      showcase.style.setProperty("--rx", `${(-y * 6).toFixed(2)}deg`);
-    });
-    hero.addEventListener("mouseleave", () => {
-      showcase.style.setProperty("--ry", "0deg");
-      showcase.style.setProperty("--rx", "0deg");
-    });
-  }
-}
-
 document.querySelectorAll(".filter").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelector(".filter.active").classList.remove("active");

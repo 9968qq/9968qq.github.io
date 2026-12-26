@@ -361,6 +361,7 @@ nav a.active { color: var(--cyan-light); }
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
   padding: var(--s12) 0 var(--s7);
 }
@@ -563,7 +564,7 @@ h1 span {
   flex-direction: column;
   align-items: center;
   gap: var(--s2);
-  margin-top: var(--s8);
+  margin-top: clamp(44px, 9vh, 96px);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.30em;
@@ -607,7 +608,7 @@ h1 span {
   .slot-left   { transform: translateX(-124%) rotate(-8deg); }
   .slot-right  { transform: translateX(24%) rotate(8deg); }
   .show-info h3 { font-size: 14px; }
-  .scroll-hint { margin-top: var(--s5); }
+  .scroll-hint { margin-top: clamp(44px, 8vh, 84px); }
   .scroll-hint i { height: 28px; }
   @keyframes scrollDot {
     0%   { top: -12px; opacity: 0; }
