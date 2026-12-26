@@ -1,4 +1,4 @@
-/* ===== 水流动态背景 + 主题切换 ===== */
+/* ===== 流星滑过动态背景 + 主题切换 ===== */
 
 const THEMES = {
   aurora: {
@@ -141,7 +141,7 @@ function rgba(rgb, a) {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
 }
 
-// 水流配色变量 —— 供 applyTheme() 和动画循环共用
+// 流星配色变量 —— 供 applyTheme() 和动画循环共用
 let accentRGB = toRGB(THEMES[currentTheme].particle);
 let glow2RGB  = toRGB(THEMES[currentTheme].glow2);
 let glow3RGB  = toRGB(THEMES[currentTheme].glow3);
@@ -217,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// ═══════════════ 自顶向下水流动态背景（Canvas 绘制） ═══════════════
+// ═══════════════ 流星滑过动态背景（Canvas 绘制） ═══════════════
 const canvas = document.getElementById("aurora-canvas");
 const ctx = canvas.getContext("2d");
 
@@ -250,235 +250,148 @@ window.addEventListener("touchmove", (e) => {
 }, { passive: true });
 window.addEventListener("touchend", () => { tmx = 0; tmy = 0; });
 
-// —— 水流主带定义（纵向水幕，自上而下流动） ——
-const STREAMS = [
-  // x: 横向位置比例  w: 宽度比例  alpha: 基础透明度  amp: 横向摆动幅度比例
-  // speed: 向下流动速度(px/s)  pulse: 流光亮带长度(px)  tilt: 整体倾斜
-  { x: 0.14, w: 0.085, alpha: 0.048, amp: 0.018, speed: 52,  phase: 0.4, tilt:  0.010, pulse: 380 },
-  { x: 0.33, w: 0.120, alpha: 0.072, amp: 0.024, speed: 66,  phase: 1.7, tilt: -0.014, pulse: 470 },
-  { x: 0.53, w: 0.150, alpha: 0.120, amp: 0.030, speed: 78,  phase: 3.0, tilt:  0.016, pulse: 540 },
-  { x: 0.73, w: 0.190, alpha: 0.155, amp: 0.034, speed: 92,  phase: 4.3, tilt: -0.012, pulse: 620 },
-  { x: 0.90, w: 0.140, alpha: 0.120, amp: 0.028, speed: 72,  phase: 5.6, tilt:  0.012, pulse: 500 },
-];
-
-// —— 细水流光线定义 ——
-const LINES = [
-  { x: 0.06, amp: 0.012, seg: 110, gap: 210, speed: 85,  w: 1.0, alpha: 0.28, phase: 0.2 },
-  { x: 0.22, amp: 0.016, seg: 140, gap: 240, speed: 105, w: 1.2, alpha: 0.36, phase: 1.1 },
-  { x: 0.41, amp: 0.020, seg: 160, gap: 260, speed: 120, w: 1.4, alpha: 0.42, phase: 2.3 },
-  { x: 0.62, amp: 0.022, seg: 180, gap: 280, speed: 132, w: 1.5, alpha: 0.46, phase: 3.5 },
-  { x: 0.82, amp: 0.020, seg: 170, gap: 250, speed: 118, w: 1.4, alpha: 0.44, phase: 4.6 },
-  { x: 0.97, amp: 0.014, seg: 130, gap: 230, speed: 96,  w: 1.1, alpha: 0.34, phase: 5.4 },
-  { x: 0.27, amp: 0.010, seg: 90,  gap: 300, speed: 70,  w: 0.9, alpha: 0.24, phase: 2.9 },
-  { x: 0.47, amp: 0.012, seg: 100, gap: 320, speed: 80,  w: 0.9, alpha: 0.26, phase: 0.9 },
-  { x: 0.88, amp: 0.012, seg: 100, gap: 300, speed: 84,  w: 0.9, alpha: 0.26, phase: 1.9 },
-];
-
-// —— 水滴/气泡粒子 ——
-const DROPS = Array.from({ length: 42 }, () => ({
+// —— 星空微尘 ——
+const STARS = Array.from({ length: 130 }, () => ({
   xf: Math.random(),
-  y0: Math.random() * 1400,
-  speed: 40 + Math.random() * 90,
-  r: Math.random() * 1.5 + 0.7,
-  alpha: Math.random() * 0.35 + 0.2,
-  sway: Math.random() * 10 + 4,
+  yf: Math.random(),
+  r: Math.random() * 1.2 + 0.35,
   phase: Math.random() * Math.PI * 2,
+  tw: Math.random() * 1.8 + 0.5,
+  alpha: Math.random() * 0.5 + 0.22,
 }));
 
-function streamCenterX(s, y, time, px, py) {
-  const yy = y + py;
-  return s.x * W + px +
-    Math.sin(yy * 0.0105 + time * 0.75 + s.phase) * s.amp * W +
-    Math.sin(yy * 0.019 - time * 0.55 + s.phase * 1.9) * s.amp * 0.42 * W +
-    s.tilt * (yy / H - 0.5) * W;
-}
-function streamHalfWidth(s, y, time) {
-  return s.w * W * 0.5 * (0.78 + 0.22 * Math.sin(y * 0.0075 + time * 0.65 + s.phase));
-}
+// —— 流星 ——
+const METEORS = [];
+const MAX_METEORS = 10;
+let spawnTimer = 0;
 
-function drawStream(s, time, px, py) {
-  const step = W < 760 ? 26 : 20;
-  const top = -50, bottom = H + 50;
-  const left = [], right = [], mid = [];
-  for (let y = top; y <= bottom; y += step) {
-    const c = streamCenterX(s, y, time, px, py);
-    const hw = streamHalfWidth(s, y, time);
-    left.push({ x: c - hw, y });
-    right.push({ x: c + hw, y });
-    mid.push({ x: c, y });
+function spawnMeteor(prewarm) {
+  // 自右上向左下斜落，角度略带随机抖动
+  const angle = (Math.PI * 3) / 4 + (Math.random() - 0.5) * 0.28;
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  const big = Math.random() < 0.22;
+  const speed = big ? 540 + Math.random() * 260 : 580 + Math.random() * 420;
+  const len = big ? 250 + Math.random() * 130 : 110 + Math.random() * 150;
+
+  let x, y;
+  if (Math.random() < 0.72) {
+    // 从顶部外进入
+    x = W * (0.22 + Math.random() * 1.0);
+    y = -60 - Math.random() * 140;
+  } else {
+    // 从右侧外进入
+    x = W + 40 + Math.random() * 150;
+    y = Math.random() * H * 0.55;
   }
+  if (prewarm) {
+    // 预置：沿轨迹后退一段，让首帧画面就已有流星
+    x -= dx * speed * prewarm;
+    y -= dy * speed * prewarm;
+  }
+  return {
+    x, y, dx, dy, speed, len,
+    w: big ? 2.2 + Math.random() * 0.8 : 1.0 + Math.random() * 1.2,
+    alpha: big ? 0.95 : 0.55 + Math.random() * 0.35,
+    big,
+  };
+}
 
-  // 1) 水带主体
+function updateMeteors(dt) {
+  for (let i = METEORS.length - 1; i >= 0; i--) {
+    const m = METEORS[i];
+    m.x += m.dx * m.speed * dt;
+    m.y += m.dy * m.speed * dt;
+    if (m.x < -280 || m.y > H + 280) METEORS.splice(i, 1);
+  }
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    if (METEORS.length < MAX_METEORS) {
+      METEORS.push(spawnMeteor(0));
+      if (Math.random() < 0.3 && METEORS.length < MAX_METEORS) METEORS.push(spawnMeteor(0));
+    }
+    spawnTimer = 0.35 + Math.random() * 0.9;
+  }
+}
+
+function drawStars(time, px, py) {
+  for (const s of STARS) {
+    const x = ((s.xf * W + px * 0.32) % W + W) % W;
+    const y = ((s.yf * H + py * 0.32) % H + H) % H;
+    const a = s.alpha * (0.55 + 0.45 * Math.sin(time * s.tw + s.phase));
+    if (a <= 0.02) continue;
+    if (s.r > 1.05) {
+      ctx.beginPath();
+      ctx.arc(x, y, s.r * 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(accentRGB, a * 0.28);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(228, 245, 255, ${a})`;
+    ctx.fill();
+  }
+}
+
+function drawMeteor(m, px, py) {
+  const x = m.x + px * 0.55;
+  const y = m.y + py * 0.55;
+  const tx = x - m.dx * m.len;
+  const ty = y - m.dy * m.len;
+
+  const g = ctx.createLinearGradient(tx, ty, x, y);
+  g.addColorStop(0, "rgba(255, 255, 255, 0)");
+  g.addColorStop(0.50, rgba(accentRGB, m.alpha * 0.28));
+  g.addColorStop(0.86, rgba(accentRGB, m.alpha * 0.85));
+  g.addColorStop(1, `rgba(255, 255, 255, ${m.alpha})`);
+
+  ctx.save();
+  ctx.strokeStyle = g;
+  ctx.lineWidth = m.w;
+  ctx.lineCap = "round";
+  ctx.shadowColor = rgba(accentRGB, 0.92);
+  ctx.shadowBlur = m.big ? 22 : 12;
   ctx.beginPath();
-  ctx.moveTo(right[0].x, right[0].y);
-  for (let i = 1; i < right.length; i++) ctx.lineTo(right[i].x, right[i].y);
-  for (let i = left.length - 1; i >= 0; i--) ctx.lineTo(left[i].x, left[i].y);
-  ctx.closePath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(x, y);
+  ctx.stroke();
 
-  const a = s.alpha;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0.00, `rgba(190, 230, 255, 0)`);
-  g.addColorStop(0.08, rgba(accentRGB, a * 0.55));
-  g.addColorStop(0.34, `rgba(222, 244, 255, ${a})`);
-  g.addColorStop(0.62, `rgba(240, 250, 255, ${a * 1.08})`);
-  g.addColorStop(0.86, rgba(glow3RGB, a * 0.78));
-  g.addColorStop(1.00, `rgba(190, 230, 255, 0)`);
-  ctx.fillStyle = g;
+  // 流星头部亮点
+  ctx.shadowBlur = m.big ? 26 : 14;
+  ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, m.alpha + 0.04)})`;
+  ctx.beginPath();
+  ctx.arc(x, y, m.w * 1.35, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2) 水带内部自上而下滑落的流光亮带（裁剪在水带形状内）
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(right[0].x, right[0].y);
-  for (let i = 1; i < right.length; i++) ctx.lineTo(right[i].x, right[i].y);
-  for (let i = left.length - 1; i >= 0; i--) ctx.lineTo(left[i].x, left[i].y);
-  ctx.closePath();
-  ctx.clip();
-
-  const period = s.pulse * 1.55;
-  const shift = (time * s.speed) % period;
-  for (let y0 = -period + shift; y0 < H + period; y0 += period) {
-    const gp = ctx.createLinearGradient(0, y0, 0, y0 + s.pulse);
-    gp.addColorStop(0.00, `rgba(255, 255, 255, 0)`);
-    gp.addColorStop(0.45, rgba(accentRGB, Math.min(1, a * 1.5)));
-    gp.addColorStop(0.72, `rgba(246, 252, 255, ${Math.min(1, a * 2.1)})`);
-    gp.addColorStop(1.00, `rgba(255, 255, 255, 0)`);
-    ctx.fillStyle = gp;
-    ctx.fillRect(0, y0, W, s.pulse);
-  }
-
-  // 3) 水带内部的纵向水丝（向下流动的虚线）
-  for (const off of [-0.42, 0.08, 0.46]) {
+  if (m.big) {
+    const hg = ctx.createRadialGradient(x, y, 0, x, y, 30);
+    hg.addColorStop(0, `rgba(255, 255, 255, ${m.alpha * 0.9})`);
+    hg.addColorStop(0.4, rgba(accentRGB, m.alpha * 0.42));
+    hg.addColorStop(1, rgba(accentRGB, 0));
+    ctx.fillStyle = hg;
     ctx.beginPath();
-    for (let i = 0; i < mid.length; i++) {
-      const x = mid[i].x + (right[i].x - mid[i].x) * off;
-      if (i === 0) ctx.moveTo(x, mid[i].y); else ctx.lineTo(x, mid[i].y);
-    }
-    const gt = ctx.createLinearGradient(0, 0, 0, H);
-    gt.addColorStop(0, `rgba(255,255,255,0)`);
-    gt.addColorStop(0.15, `rgba(240, 250, 255, ${Math.min(0.8, a * 3.2)})`);
-    gt.addColorStop(0.85, `rgba(240, 250, 255, ${Math.min(0.8, a * 3.2)})`);
-    gt.addColorStop(1, `rgba(255,255,255,0)`);
-    ctx.strokeStyle = gt;
-    ctx.lineWidth = off === 0.08 ? 1.1 : 0.8;
-    ctx.setLineDash([88, 190]);
-    ctx.lineDashOffset = -(time * s.speed * 1.35);
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  ctx.restore();
-
-  // 4) 两侧流光边缘
-  strokeEdge(left, s.alpha, 1.3, time);
-  strokeEdge(right, s.alpha, 1.5, time);
-}
-
-function strokeEdge(edge, alpha, width, time) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(edge[0].x, edge[0].y);
-  for (let i = 1; i < edge.length; i++) ctx.lineTo(edge[i].x, edge[i].y);
-
-  const a = Math.min(1, alpha * 6.2);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0.00, `rgba(180, 225, 255, 0)`);
-  g.addColorStop(0.10, rgba(accentRGB, a * 0.55));
-  g.addColorStop(0.42, `rgba(240, 250, 255, ${a})`);
-  g.addColorStop(0.66, rgba(glow3RGB, a * 0.9));
-  g.addColorStop(0.88, rgba(glow2RGB, a * 0.6));
-  g.addColorStop(1.00, `rgba(180, 225, 255, 0)`);
-
-  ctx.strokeStyle = g;
-  ctx.lineWidth = width;
-  ctx.lineCap = "round";
-  ctx.shadowColor = rgba(accentRGB, 0.85);
-  ctx.shadowBlur = 13;
-  ctx.stroke();
-  ctx.restore();
-}
-
-// 细水流光线：沿纵向波浪线向下滑动的光段
-function drawLine(l, time, px, py) {
-  ctx.save();
-  ctx.beginPath();
-  const step = 24;
-  for (let y = -30; y <= H + 30; y += step) {
-    const x = l.x * W + px * 0.85 +
-      Math.sin((y + py) * 0.011 + time * 0.6 + l.phase) * l.amp * W +
-      Math.sin((y + py) * 0.02 - time * 0.4 + l.phase * 2.1) * l.amp * 0.4 * W;
-    if (y === -30) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  const a = l.alpha * (0.78 + 0.22 * Math.sin(time * 0.5 + l.phase));
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0.00, `rgba(200, 235, 255, 0)`);
-  g.addColorStop(0.12, rgba(accentRGB, a * 0.65));
-  g.addColorStop(0.50, `rgba(250, 253, 255, ${a})`);
-  g.addColorStop(0.86, rgba(glow3RGB, a * 0.7));
-  g.addColorStop(1.00, `rgba(200, 235, 255, 0)`);
-  ctx.strokeStyle = g;
-  ctx.lineWidth = l.w;
-  ctx.lineCap = "round";
-  ctx.setLineDash([l.seg, l.gap]);
-  ctx.lineDashOffset = -(time * l.speed);
-  ctx.shadowColor = rgba(accentRGB, 0.9);
-  ctx.shadowBlur = 9;
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-}
-
-// 向下坠落的水滴
-function drawDrops(time, px) {
-  const span = H + 120;
-  for (const d of DROPS) {
-    const y = ((d.y0 + time * d.speed) % span) - 60;
-    const x = d.xf * W + px * 0.6 + Math.sin(time * 0.9 + d.phase) * d.sway;
-    // 首尾淡入淡出
-    const edge = Math.min(1, Math.max(0, y / 90)) * Math.min(1, Math.max(0, (H - y) / 120));
-    if (edge <= 0.01) continue;
-    ctx.beginPath();
-    ctx.arc(x, y, d.r, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(accentRGB, d.alpha * edge);
-    ctx.shadowColor = rgba(accentRGB, 0.8);
-    ctx.shadowBlur = 6;
+    ctx.arc(x, y, 30, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
   }
+  ctx.restore();
 }
 
-// 柔和光晕
+// 柔和星云光晕
 function drawOrbs(time) {
   const breathe = 0.85 + 0.15 * Math.sin(time * 0.5);
-  let g = ctx.createRadialGradient(W * 0.78, H * 0.12, 0, W * 0.78, H * 0.12, W * 0.42 * breathe);
-  g.addColorStop(0, rgba(accentRGB, 0.15));
-  g.addColorStop(0.5, rgba(glow2RGB, 0.07));
+  let g = ctx.createRadialGradient(W * 0.80, H * 0.12, 0, W * 0.80, H * 0.12, W * 0.40 * breathe);
+  g.addColorStop(0, rgba(accentRGB, 0.13));
+  g.addColorStop(0.5, rgba(glow2RGB, 0.06));
   g.addColorStop(1, rgba(glow2RGB, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  g = ctx.createRadialGradient(W * 1.02, H * 0.86, 0, W * 1.02, H * 0.86, W * 0.5 * (1.7 - breathe * 0.7));
-  g.addColorStop(0, rgba(glow2RGB, 0.15));
-  g.addColorStop(0.5, rgba(accentRGB, 0.06));
+  g = ctx.createRadialGradient(W * 0.12, H * 0.92, 0, W * 0.12, H * 0.92, W * 0.42 * (1.7 - breathe * 0.7));
+  g.addColorStop(0, rgba(glow2RGB, 0.12));
+  g.addColorStop(0.5, rgba(accentRGB, 0.05));
   g.addColorStop(1, rgba(glow2RGB, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-}
-
-function render(time) {
-  mx += (tmx - mx) * 0.045;
-  my += (tmy - my) * 0.045;
-  const px = mx * 20;
-  const py = my * 14;
-
-  ctx.clearRect(0, 0, W, H);
-  ctx.globalCompositeOperation = "lighter";
-
-  drawOrbs(time);
-  for (const s of STREAMS) drawStream(s, time, px, py);
-  for (const l of LINES) drawLine(l, time, px, py);
-  drawDrops(time, px);
-
-  ctx.globalCompositeOperation = "source-over";
 }
 
 const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -486,12 +399,40 @@ const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-mo
 resize();
 
 if (reduceMotion) {
-  render(8);
+  // 静态帧：画几颗星星与固定流星
+  for (let i = 0; i < 6; i++) METEORS.push(spawnMeteor(0.5 + Math.random() * 2.2));
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  drawOrbs(6);
+  drawStars(6, 0, 0);
+  for (const m of METEORS) drawMeteor(m, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
 } else {
-  const start = performance.now();
+  // 首帧预置几条流星，避免开场空白
+  for (let i = 0; i < 4; i++) METEORS.push(spawnMeteor(0.25 + Math.random() * 1.9));
+
+  let last = performance.now();
+  const start = last;
   let rafId = 0;
+
   const loop = (now) => {
-    render((now - start) / 1000);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    updateMeteors(dt);
+
+    mx += (tmx - mx) * 0.05;
+    my += (tmy - my) * 0.05;
+    const px = mx * 18;
+    const py = my * 14;
+    const time = (now - start) / 1000;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    drawOrbs(time);
+    drawStars(time, px, py);
+    for (const m of METEORS) drawMeteor(m, px, py);
+    ctx.globalCompositeOperation = "source-over";
+
     rafId = requestAnimationFrame(loop);
   };
   rafId = requestAnimationFrame(loop);
@@ -500,6 +441,7 @@ if (reduceMotion) {
     if (document.hidden) {
       cancelAnimationFrame(rafId);
     } else {
+      last = performance.now();
       rafId = requestAnimationFrame(loop);
     }
   });

@@ -44,18 +44,55 @@
 
     <main id="top">
       <section class="intro section-shell" aria-labelledby="intro-title">
-        <div class="intro-copy">
-          <p class="eyebrow">PYTHON / DATA COLLECTION</p>
-          <h1 id="intro-title">你好，我是<span data-bind="name">林嘉</span></h1>
-          <p class="role" data-bind="title">Python 数据采集学习者</p>
-          <p class="summary" data-bind="summary">用代码把开放数据变成可理解的信息。我专注网页采集、数据清洗与自动化流程。</p>
-          <div class="actions">
-            <a class="button primary" href="#work">查看作品</a>
-            <a class="button secondary" data-bind-href="github" target="_blank" rel="noreferrer">GitHub</a>
-            <a class="button secondary" data-bind-href="csdn" target="_blank" rel="noreferrer">CSDN</a>
-            <a class="button secondary" data-bind-href="gitee" target="_blank" rel="noreferrer">gitee</a>
+        <div class="hero-main">
+          <div class="intro-copy">
+            <p class="eyebrow">PYTHON / DATA COLLECTION</p>
+            <h1 id="intro-title">你好，<br />我是<span data-bind="name">林嘉</span></h1>
+            <p class="summary" data-bind="summary">用代码把开放数据变成可理解的信息。我专注网页采集、数据清洗与自动化流程。</p>
+            <div class="actions">
+              <a class="button primary" href="#work">查看作品</a>
+              <a class="button secondary" data-bind-href="github" target="_blank" rel="noreferrer">GitHub</a>
+              <a class="button secondary" href="#contact">联系我</a>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-ring">
+              <span class="ring-halo"></span>
+              <span class="ring-orbit orbit-a"></span>
+              <span class="ring-orbit orbit-b"></span>
+              <span class="ring-orbit orbit-c"></span>
+              <span class="ring-flare"></span>
+              <span class="ring-core"><span data-bind="initials">LJ</span></span>
+            </div>
+            <div class="ring-reflection"></div>
           </div>
         </div>
+
+        <div class="hero-features">
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <h3>数据采集</h3>
+            <p>Requests + Beautiful Soup 抓取开放数据，整理为结构化表格，覆盖列表、详情与动态页面。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+            </span>
+            <h3>自动化流程</h3>
+            <p>Selenium 驱动浏览器，批量完成重复操作、定时任务与数据流程脚本，让流程稳定可复用。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15v-3M11 15V9M15 15v-4.5M18 15h-1"/></svg>
+            </span>
+            <h3>数据分析</h3>
+            <p>Pandas 清洗、统计与可视化，把采集到的数据变成可读结论与交互大屏。</p>
+          </article>
+        </div>
+
         <a class="scroll-hint" href="#work" aria-label="向下滚动查看作品"><span>SCROLL</span><i></i></a>
       </section>
 
